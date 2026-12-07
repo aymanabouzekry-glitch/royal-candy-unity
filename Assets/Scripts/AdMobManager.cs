@@ -24,35 +24,44 @@ namespace RoyalCandy
 
         public bool IsInitialised { get; private set; }
 
+        // Log the placeholder state once per session only; the other
+        // methods stay silent no-ops so the Console does not fill up
+        // with messages that look like errors.
+        private static bool _placeholderLogged;
+
         public void Initialise()
         {
             // Real integration point: MobileAds.Initialize(initStatus => {...});
-            Debug.Log("[AdMob] Placeholder: SDK not integrated yet. " +
-                "See README.md (AdMob section) for setup steps.");
+            if (!_placeholderLogged)
+            {
+                _placeholderLogged = true;
+                Debug.Log("[AdMob] Placeholder: SDK not integrated yet. " +
+                    "See README.md (AdMob section) for setup steps.");
+            }
             IsInitialised = false;
         }
 
         public void ShowBanner()
         {
-            Debug.Log("[AdMob] Placeholder: banner would show here after SDK setup.");
+            // Placeholder no-op (silent): banner would show here after SDK setup.
         }
 
         public void HideBanner()
         {
-            Debug.Log("[AdMob] Placeholder: banner would hide here after SDK setup.");
+            // Placeholder no-op (silent).
         }
 
         public void ShowInterstitial()
         {
-            Debug.Log("[AdMob] Placeholder: interstitial would show here after SDK setup.");
+            // Placeholder no-op (silent): interstitial would show here after SDK setup.
         }
 
         // Reward callback fires only after a REAL rewarded ad completes.
         // With the placeholder it never grants a reward by itself.
         public void ShowRewarded(System.Action onRewardEarned)
         {
-            Debug.Log("[AdMob] Placeholder: rewarded ad not available until SDK setup. " +
-                "No reward granted.");
+            // Placeholder no-op (silent): rewarded ad not available until
+            // SDK setup. No reward granted.
         }
     }
 }

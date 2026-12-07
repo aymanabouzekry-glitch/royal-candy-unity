@@ -43,18 +43,46 @@ namespace RoyalCandy
             _score = FindAnyObjectByType<ScoreManager>();
             _audio = FindAnyObjectByType<AudioManager>();
             _game = FindAnyObjectByType<GameManager>();
-            if (_boardRoot == null)
-            {
-                var rootObj = GameObject.Find("BoardRoot");
-                if (rootObj != null) _boardRoot = rootObj.GetComponent<RectTransform>();
-            }
+            // BoardRoot is built later by UIManager; see ResolveBoardRoot().
             foreach (JewelType t in System.Enum.GetValues(typeof(JewelType)))
                 ClearedCounts[t] = 0;
+        }
+
+        public void SetBoardRoot(RectTransform rt)
+        {
+            if (rt != null) _boardRoot = rt;
+        }
+
+        // BoardRoot is created at runtime by UIManager.BuildGame(), which runs
+        // after BoardManager.Awake(), so the Awake-time lookup can never find
+        // it. Resolve it lazily here, every time a level is set up.
+        private bool ResolveBoardRoot()
+        {
+            if (_boardRoot != null) return true;
+            var ui = FindAnyObjectByType<UIManager>();
+            if (ui != null && ui.BoardRoot != null)
+            {
+                _boardRoot = ui.BoardRoot;
+                return true;
+            }
+            var rootObj = GameObject.Find("BoardRoot");
+            if (rootObj != null)
+            {
+                _boardRoot = rootObj.GetComponent<RectTransform>();
+                return _boardRoot != null;
+            }
+            return false;
         }
 
         public void SetupLevel(LevelDef level)
         {
             _level = level;
+            if (!ResolveBoardRoot())
+            {
+                Debug.LogError("[BoardManager] BoardRoot is missing — UIManager has not " +
+                    "built the board yet. Level was not started.");
+                return;
+            }
             ClearBoardObjects();
             _jelly = new bool[Rows, Cols];
             JellyRemaining = 0;

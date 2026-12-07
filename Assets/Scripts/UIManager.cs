@@ -1,7 +1,9 @@
 // Royal Candy — all UI is built at runtime under the scene Canvas.
-// Arabic UI. For perfect Arabic shaping, drop a Cairo TTF into
-// Assets/Fonts and assign it to the `arabicFont` field in the inspector;
-// otherwise Unity's default font is used.
+// Arabic UI: legacy Text has no Arabic shaping, so every string goes
+// through ArabicText.Fix() (presentation forms + RTL reorder). For a
+// nicer Arabic font, drop a Cairo TTF into Assets/Fonts and assign it to
+// the `arabicFont` field in the inspector; otherwise Arial (built-in) is
+// used, falling back to Unity's LegacyRuntime font.
 using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -75,7 +77,51 @@ namespace RoyalCandy
             rt.anchorMax = Vector2.one;
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
+            AddGoldFrame(go);
             return go;
+        }
+
+        // Thin gold frame around a panel: four edge bars, royal-golden look.
+        private void AddGoldFrame(GameObject panel)
+        {
+            Color gold = ThemeManager.Current.Accent;
+            float t = 6f;
+            AddFrameBar(panel, "GoldFrameTop", gold,
+                new Vector2(0, 1), new Vector2(1, 1),
+                new Vector2(0, -t), new Vector2(0, 0));
+            AddFrameBar(panel, "GoldFrameBottom", gold,
+                new Vector2(0, 0), new Vector2(1, 0),
+                new Vector2(0, 0), new Vector2(0, t));
+            AddFrameBar(panel, "GoldFrameLeft", gold,
+                new Vector2(0, 0), new Vector2(0, 1),
+                new Vector2(0, 0), new Vector2(t, 0));
+            AddFrameBar(panel, "GoldFrameRight", gold,
+                new Vector2(1, 0), new Vector2(1, 1),
+                new Vector2(-t, 0), new Vector2(0, 0));
+        }
+
+        private void AddFrameBar(GameObject parent, string name, Color color,
+            Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var bar = new GameObject(name);
+            bar.transform.SetParent(parent.transform, false);
+            var img = bar.AddComponent<Image>();
+            img.color = color;
+            img.raycastTarget = false;
+            var rt = bar.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+        }
+
+        private static Font ResolveFont(Font arabicFont)
+        {
+            if (arabicFont != null) return arabicFont;
+            // Arial (built-in) has Arabic glyphs including presentation forms.
+            var arial = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            if (arial != null) return arial;
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
 
         private Text CreateText(string name, Transform parent, string content,
@@ -84,11 +130,11 @@ namespace RoyalCandy
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             var txt = go.AddComponent<Text>();
-            txt.text = content;
+            txt.text = ArabicText.Fix(content);
             txt.fontSize = fontSize;
             txt.color = color;
             txt.alignment = anchor;
-            txt.font = arabicFont != null ? arabicFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            txt.font = ResolveFont(arabicFont);
             var rt = go.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -103,6 +149,11 @@ namespace RoyalCandy
             go.transform.SetParent(parent, false);
             var img = go.AddComponent<Image>();
             img.color = ThemeManager.Current.Accent;
+            // Dark-gold edge around the gold button (Outline on a filled
+            // rect draws a slightly larger copy behind it = a border).
+            var outline = go.AddComponent<Outline>();
+            outline.effectColor = JewelData.GoldDark;
+            outline.effectDistance = new Vector2(3f, -3f);
             var btn = go.AddComponent<Button>();
             btn.onClick.AddListener(onClick);
             var rt = go.GetComponent<RectTransform>();
@@ -110,7 +161,9 @@ namespace RoyalCandy
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
-            var labelTxt = CreateText(name + "Label", go.transform, label, 30, Color.white);
+            // Dark text on gold buttons, so labels stay readable.
+            var labelTxt = CreateText(name + "Label", go.transform, label, 30,
+                ThemeManager.Current.ButtonText);
             labelTxt.GetComponent<RectTransform>().anchorMin = Vector2.zero;
             labelTxt.GetComponent<RectTransform>().anchorMax = Vector2.one;
             labelTxt.GetComponent<RectTransform>().sizeDelta = Vector2.zero;
@@ -144,6 +197,11 @@ namespace RoyalCandy
             BuildSettings();
             BuildShop();
 
+            // Hand the freshly built board container to BoardManager.
+            // Its Awake() ran before this UI existed, so it could not find it.
+            var board = FindAnyObjectByType<BoardManager>();
+            if (board != null) board.SetBoardRoot(_boardRoot);
+
             // Toast (always on top).
             _toastText = CreateText("ToastText", _canvas.transform, "", 34,
                 ThemeManager.Current.Accent);
@@ -156,6 +214,9 @@ namespace RoyalCandy
             var title = CreateText("TitleText", _menuPanel.transform, "الحلوى الملكية",
                 72, JewelData.GoldLight);
             title.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 380);
+            var titleOutline = title.gameObject.AddComponent<Outline>();
+            titleOutline.effectColor = JewelData.GoldDark;
+            titleOutline.effectDistance = new Vector2(2f, -2f);
             var sub = CreateText("SubtitleText", _menuPanel.transform,
                 "طابق 3 جواهر ملكية واكسب النجوم", 30, Color.white);
             sub.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 300);
@@ -414,7 +475,7 @@ namespace RoyalCandy
             HideAll();
             _menuPanel.SetActive(true);
             if (_menuCoinsText != null)
-                _menuCoinsText.text = "عملاتك: " + SaveManager.Coins;
+                _menuCoinsText.text = ArabicText.Fix("عملاتك: " + SaveManager.Coins);
         }
 
         public void ShowMap()
@@ -435,7 +496,7 @@ namespace RoyalCandy
             HideAll();
             _winPanel.SetActive(true);
             if (_winText != null)
-                _winText.text = "مبروك! فزت — " + stars + " نجوم، +" + coins + " عملة";
+                _winText.text = ArabicText.Fix("مبروك! فزت — " + stars + " نجوم، +" + coins + " عملة");
         }
 
         public void ShowLose()
@@ -462,17 +523,17 @@ namespace RoyalCandy
         public void RefreshHUD()
         {
             if (_game == null) return;
-            if (_hudLevelText != null) _hudLevelText.text = "المستوى " + _game.CurrentLevel;
+            if (_hudLevelText != null) _hudLevelText.text = ArabicText.Fix("المستوى " + _game.CurrentLevel);
             if (_hudScoreText != null)
-                _hudScoreText.text = "النقاط: " + _game.Score;
-            if (_hudMovesText != null) _hudMovesText.text = "الحركات: " + _game.MovesLeft;
-            if (_hudGoalText != null) _hudGoalText.text = _game.GoalText;
-            if (_hudCoinsText != null) _hudCoinsText.text = "عملاتك: " + SaveManager.Coins;
+                _hudScoreText.text = ArabicText.Fix("النقاط: " + _game.Score);
+            if (_hudMovesText != null) _hudMovesText.text = ArabicText.Fix("الحركات: " + _game.MovesLeft);
+            if (_hudGoalText != null) _hudGoalText.text = ArabicText.Fix(_game.GoalText);
+            if (_hudCoinsText != null) _hudCoinsText.text = ArabicText.Fix("عملاتك: " + SaveManager.Coins);
         }
 
         public void SetChapterText(string text)
         {
-            if (_mapChapterText != null) _mapChapterText.text = text;
+            if (_mapChapterText != null) _mapChapterText.text = ArabicText.Fix(text);
         }
 
         public Transform LevelGrid => _levelGrid;
@@ -485,7 +546,7 @@ namespace RoyalCandy
 
         private IEnumerator ToastRoutine(string msg)
         {
-            _toastText.text = msg;
+            _toastText.text = ArabicText.Fix(msg);
             _toastText.gameObject.SetActive(true);
             yield return new WaitForSeconds(1.6f);
             _toastText.gameObject.SetActive(false);
@@ -497,19 +558,19 @@ namespace RoyalCandy
             bool ok = shop != null && shop.ClaimDailyBonus();
             ShowToast(ok ? "مبروك! +100 عملة" : "المكافأة اليومية تم أخذها اليوم");
             if (_menuCoinsText != null)
-                _menuCoinsText.text = "عملاتك: " + SaveManager.Coins;
+                _menuCoinsText.text = ArabicText.Fix("عملاتك: " + SaveManager.Coins);
         }
 
         private void RefreshSettingsTexts()
         {
             if (_musicToggleText != null)
-                _musicToggleText.text = "الموسيقى: " + (SaveManager.MusicOn ? "تشغيل" : "إيقاف");
+                _musicToggleText.text = ArabicText.Fix("الموسيقى: " + (SaveManager.MusicOn ? "تشغيل" : "إيقاف"));
             if (_sfxToggleText != null)
-                _sfxToggleText.text = "المؤثرات: " + (SaveManager.SfxOn ? "تشغيل" : "إيقاف");
+                _sfxToggleText.text = ArabicText.Fix("المؤثرات: " + (SaveManager.SfxOn ? "تشغيل" : "إيقاف"));
             if (_vibToggleText != null)
-                _vibToggleText.text = "الاهتزاز: " + (SaveManager.VibrationOn ? "تشغيل" : "إيقاف");
+                _vibToggleText.text = ArabicText.Fix("الاهتزاز: " + (SaveManager.VibrationOn ? "تشغيل" : "إيقاف"));
             if (_animToggleText != null)
-                _animToggleText.text = "الأنيميشن: " + (SaveManager.AnimationsOn ? "تشغيل" : "إيقاف");
+                _animToggleText.text = ArabicText.Fix("الأنيميشن: " + (SaveManager.AnimationsOn ? "تشغيل" : "إيقاف"));
         }
 
         private void ApplyAudio()

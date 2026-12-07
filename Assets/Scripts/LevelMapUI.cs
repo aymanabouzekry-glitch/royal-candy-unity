@@ -39,6 +39,9 @@ namespace RoyalCandy
                 bool unlocked = level <= SaveManager.HighestLevelUnlocked;
                 img.color = unlocked ? ThemeManager.Current.Accent
                     : new Color(0.5f, 0.5f, 0.5f, 0.6f);
+                var outline = go.AddComponent<Outline>();
+                outline.effectColor = JewelData.GoldDark;
+                outline.effectDistance = new Vector2(3f, -3f);
                 var btn = go.AddComponent<Button>();
                 btn.interactable = unlocked;
                 btn.onClick.AddListener(() => _game?.StartLevel(captured));
@@ -46,11 +49,13 @@ namespace RoyalCandy
                 txtObj.transform.SetParent(go.transform, false);
                 var txt = txtObj.AddComponent<Text>();
                 int stars = SaveManager.StarsForLevel(level);
-                txt.text = level + (stars > 0 ? "\n" + new string('★', stars) : "");
+                txt.text = ArabicText.Fix(level + (stars > 0 ? "\n" + new string('★', stars) : ""));
                 txt.fontSize = 26;
                 txt.alignment = TextAnchor.MiddleCenter;
-                txt.color = Color.white;
-                txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                // Dark numbers on the gold level buttons (white was unreadable).
+                txt.color = new Color(0.14f, 0.10f, 0.03f);
+                txt.font = Resources.GetBuiltinResource<Font>("Arial.ttf") ??
+                    Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 var rt = txtObj.GetComponent<RectTransform>();
                 rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
                 rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;

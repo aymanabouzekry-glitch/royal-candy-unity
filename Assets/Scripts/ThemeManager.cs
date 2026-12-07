@@ -13,6 +13,7 @@ namespace RoyalCandy
             public Color Panel;
             public Color Accent;
             public Color Text;
+            public Color ButtonText; // dark text on the gold buttons
         }
 
         public static readonly ThemeDef[] Themes =
@@ -21,10 +22,11 @@ namespace RoyalCandy
             new ThemeDef
             {
                 Name = "القصر الملكي",
-                Background = new Color(0.09f, 0.06f, 0.18f),
-                Panel = new Color(0.16f, 0.11f, 0.30f),
-                Accent = new Color(0.83f, 0.68f, 0.22f),
-                Text = Color.white
+                Background = new Color(0.07f, 0.05f, 0.10f),
+                Panel = new Color(0.14f, 0.10f, 0.26f),
+                Accent = new Color(0.85f, 0.68f, 0.25f),
+                Text = Color.white,
+                ButtonText = new Color(0.14f, 0.10f, 0.03f)
             },
             // 1 — Ivory and Gold (light)
             new ThemeDef
@@ -33,7 +35,8 @@ namespace RoyalCandy
                 Background = new Color(0.96f, 0.93f, 0.86f),
                 Panel = new Color(1.00f, 0.98f, 0.92f),
                 Accent = new Color(0.72f, 0.55f, 0.12f),
-                Text = new Color(0.20f, 0.16f, 0.10f)
+                Text = new Color(0.20f, 0.16f, 0.10f),
+                ButtonText = new Color(0.20f, 0.16f, 0.10f)
             },
             // 2 — Royal Emerald (dark green + gold)
             new ThemeDef
@@ -41,8 +44,9 @@ namespace RoyalCandy
                 Name = "الزمرد الملكي",
                 Background = new Color(0.04f, 0.14f, 0.10f),
                 Panel = new Color(0.08f, 0.22f, 0.16f),
-                Accent = new Color(0.83f, 0.68f, 0.22f),
-                Text = Color.white
+                Accent = new Color(0.85f, 0.68f, 0.25f),
+                Text = Color.white,
+                ButtonText = new Color(0.14f, 0.10f, 0.03f)
             }
         };
 
@@ -66,14 +70,28 @@ namespace RoyalCandy
                     img.color = theme.Background;
                 else if (img.gameObject.name.EndsWith("Panel"))
                     img.color = theme.Panel;
+                else if (img.gameObject.name.StartsWith("GoldFrame"))
+                    img.color = theme.Accent;
             }
             foreach (Text txt in root.GetComponentsInChildren<Text>(true))
-                txt.color = theme.Text;
+            {
+                // Button labels keep dark text on the gold buttons; every
+                // other label uses the theme text colour.
+                if (txt.GetComponentInParent<Button>() != null)
+                    txt.color = theme.ButtonText;
+                else
+                    txt.color = theme.Text;
+            }
             foreach (Button btn in root.GetComponentsInChildren<Button>(true))
             {
+                // The button Image already carries the accent colour; the
+                // Button tint must stay neutral or the gold gets darkened
+                // twice (Image colour x tint colour).
                 var colors = btn.colors;
-                colors.normalColor = theme.Accent;
-                colors.highlightedColor = theme.Accent * 1.15f;
+                colors.normalColor = Color.white;
+                colors.highlightedColor = new Color(1.00f, 0.95f, 0.80f);
+                colors.pressedColor = new Color(0.85f, 0.80f, 0.70f);
+                colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f);
                 btn.colors = colors;
             }
         }
