@@ -2,8 +2,8 @@
 // Arabic UI: legacy Text has no Arabic shaping, so every string goes
 // through ArabicText.Fix() (presentation forms + RTL reorder). For a
 // nicer Arabic font, drop a Cairo TTF into Assets/Fonts and assign it to
-// the `arabicFont` field in the inspector; otherwise Arial (built-in) is
-// used, falling back to Unity's LegacyRuntime font.
+// the `arabicFont` field in the inspector; otherwise the shared
+// FontHelper (Unity 6 safe built-in font) is used.
 // HUD: huge moves number, goal pill, live star meter, lives heart with
 // "next life in mm:ss". Win: banner -> conversion -> stars one by one ->
 // score count-up -> confetti. Lose: +5 moves offer, retry costs 1 life.
@@ -56,9 +56,12 @@ namespace RoyalCandy
             EnsureCanvas();
             _game = FindAnyObjectByType<GameManager>();
             _audio = FindAnyObjectByType<AudioManager>();
-            BuildUI();
-            ApplyTheme();
-            ShowMenu();
+            // BuildUI must never take the whole game down: if any panel
+            // fails, log it and still show whatever was built.
+            try { BuildUI(); }
+            catch (System.Exception e) { Debug.LogWarning("[UIManager] BuildUI failed partway: " + e.Message); }
+            try { ApplyTheme(); } catch (System.Exception) { }
+            try { ShowMenu(); } catch (System.Exception e) { Debug.LogWarning("[UIManager] ShowMenu failed: " + e.Message); }
             StartCoroutine(LivesTicker());
         }
 
@@ -141,11 +144,11 @@ namespace RoyalCandy
 
         private static Font ResolveFont(Font arabicFont)
         {
+            // Unity 6: the old built-in font name THROWS instead of
+            // returning null. Only FontHelper (try/catch) may resolve
+            // a built-in font.
             if (arabicFont != null) return arabicFont;
-            // Arial (built-in) has Arabic glyphs including presentation forms.
-            var arial = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            if (arial != null) return arial;
-            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            return FontHelper.DefaultFont;
         }
 
         private Text CreateText(string name, Transform parent, string content,
@@ -158,7 +161,7 @@ namespace RoyalCandy
             txt.fontSize = fontSize;
             txt.color = color;
             txt.alignment = anchor;
-            txt.font = ResolveFont(arabicFont);
+            try { txt.font = ResolveFont(arabicFont); } catch (System.Exception) { }
             var rt = go.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -760,21 +763,23 @@ namespace RoyalCandy
 
         private void HideAll()
         {
-            _menuPanel.SetActive(false);
-            _mapPanel.SetActive(false);
-            _gamePanel.SetActive(false);
-            _introPanel.SetActive(false);
-            _winPanel.SetActive(false);
-            _losePanel.SetActive(false);
-            _settingsPanel.SetActive(false);
-            _shopPanel.SetActive(false);
-            _howToPanel.SetActive(false);
-            _wheelPanel.SetActive(false);
+            // Null-safe: a partial BuildUI must not NRE here.
+            if (_menuPanel != null) _menuPanel.SetActive(false);
+            if (_mapPanel != null) _mapPanel.SetActive(false);
+            if (_gamePanel != null) _gamePanel.SetActive(false);
+            if (_introPanel != null) _introPanel.SetActive(false);
+            if (_winPanel != null) _winPanel.SetActive(false);
+            if (_losePanel != null) _losePanel.SetActive(false);
+            if (_settingsPanel != null) _settingsPanel.SetActive(false);
+            if (_shopPanel != null) _shopPanel.SetActive(false);
+            if (_howToPanel != null) _howToPanel.SetActive(false);
+            if (_wheelPanel != null) _wheelPanel.SetActive(false);
         }
 
         public void ShowMenu()
         {
             HideAll();
+            if (_menuPanel == null) return;
             _menuPanel.SetActive(true);
             if (_menuCoinsText != null)
                 _menuCoinsText.text = ArabicText.Fix("عملاتك: " + SaveManager.Coins +
@@ -976,6 +981,7 @@ namespace RoyalCandy
             {
                 string id = ids[i];
                 if (!_boosterLabels.TryGetValue(id, out Text label)) continue;
+                if (label == null) continue;
                 label.text = ArabicText.Fix(labels[i] + " (" + SaveManager.BoosterCount(id) + ")");
                 if (_boosterButtons.TryGetValue(id, out Button btn))
                     btn.interactable = boosters.CanUseNow(id);
@@ -1013,40 +1019,48 @@ namespace RoyalCandy
 
         public void ShowToast(string msg)
         {
+            if (_toastText == null) return;
             if (_toastRoutine != null) StopCoroutine(_toastRoutine);
             _toastRoutine = StartCoroutine(ToastRoutine(msg));
         }
 
         private IEnumerator ToastRoutine(string msg)
         {
+            if (_toastText == null) yield break;
             _toastText.text = ArabicText.Fix(msg);
             _toastText.gameObject.SetActive(true);
             yield return new WaitForSeconds(1.6f);
+            if (_toastText == null) yield break;
             _toastText.gameObject.SetActive(false);
         }
 
         public void ShowWinBanner(string msg)
         {
+            if (_bannerText == null) return;
             if (_bannerRoutine != null) StopCoroutine(_bannerRoutine);
             _bannerRoutine = StartCoroutine(BannerRoutine(msg));
         }
 
         private IEnumerator BannerRoutine(string msg)
         {
+            if (_bannerText == null) yield break;
             _bannerText.text = ArabicText.Fix(msg);
             _bannerText.gameObject.SetActive(true);
             yield return new WaitForSeconds(1f);
+            if (_bannerText == null) yield break;
             _bannerText.gameObject.SetActive(false);
         }
 
         public void ShowPraise(string word)
         {
+            if (_praiseText == null) return;
             if (_praiseRoutine != null) StopCoroutine(_praiseRoutine);
             _praiseRoutine = StartCoroutine(PraiseRoutine(word));
         }
 
         private IEnumerator PraiseRoutine(string word)
         {
+            if (_praiseText == null) yield break;
             _praiseText.text = ArabicText.Fix(word);
             _praiseText.gameObject.SetActive(true);
             var rt = _praiseText.GetComponent<RectTransform>();
@@ -1062,6 +1076,7 @@ namespace RoyalCandy
                 _praiseText.color = c;
                 yield return null;
             }
+            if (_praiseText == null) yield break;
             _praiseText.gameObject.SetActive(false);
             _praiseText.color = JewelData.GoldLight;
             rt.localScale = Vector3.one;

@@ -54,8 +54,7 @@ namespace RoyalCandy
             _bombText.fontSize = 30;
             _bombText.alignment = TextAnchor.MiddleCenter;
             _bombText.color = Color.white;
-            _bombText.font = Resources.GetBuiltinResource<Font>("Arial.ttf") ??
-                Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            FontHelper.Apply(_bombText);
             var bombRt = bombObj.GetComponent<RectTransform>();
             bombRt.anchorMin = Vector2.zero;
             bombRt.anchorMax = Vector2.one;

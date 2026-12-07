@@ -101,8 +101,7 @@ namespace RoyalCandy
             txt.fontSize = (int)size;
             txt.color = color;
             txt.alignment = TextAnchor.MiddleCenter;
-            txt.font = Resources.GetBuiltinResource<Font>("Arial.ttf") ??
-                Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            FontHelper.Apply(txt);
             var rt = go.GetComponent<RectTransform>();
             rt.anchoredPosition = boardPos;
             rt.sizeDelta = new Vector2(220, 60);

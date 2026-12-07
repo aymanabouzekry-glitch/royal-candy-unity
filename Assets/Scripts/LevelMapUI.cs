@@ -84,8 +84,7 @@ namespace RoyalCandy
                 txt.fontSize = 26;
                 txt.alignment = TextAnchor.MiddleCenter;
                 txt.color = new Color(0.14f, 0.10f, 0.03f);
-                txt.font = Resources.GetBuiltinResource<Font>("Arial.ttf") ??
-                    Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                FontHelper.Apply(txt);
                 var txtRt = txtObj.GetComponent<RectTransform>();
                 txtRt.anchorMin = Vector2.zero; txtRt.anchorMax = Vector2.one;
                 txtRt.offsetMin = Vector2.zero; txtRt.offsetMax = Vector2.zero;

@@ -90,7 +90,7 @@ namespace RoyalCandy
         // UTC ticks of the moment the current refill period started (0 = full).
         public static long LivesTimestampTicks
         {
-            get => long.Parse(PlayerPrefs.GetString(Prefix + "livesTs", "0"));
+            get => long.TryParse(PlayerPrefs.GetString(Prefix + "livesTs", "0"), out long v) ? v : 0;
             set => PlayerPrefs.SetString(Prefix + "livesTs", value.ToString());
         }
 
