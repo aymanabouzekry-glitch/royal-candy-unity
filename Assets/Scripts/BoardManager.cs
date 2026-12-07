@@ -58,7 +58,6 @@ namespace RoyalCandy
         private readonly Dictionary<Vector2Int, GameObject> _cellOverlays =
             new Dictionary<Vector2Int, GameObject>();
         private int _deliverToSpawn;
-        private int _pendingDeliverSpawn;
 
         public enum TargetMode { None, Hammer, Bomb, StripedBrush, FreeSwitch }
         public TargetMode CurrentTargetMode { get; set; } = TargetMode.None;
@@ -149,7 +148,6 @@ namespace RoyalCandy
             DeliverRemaining = level.DeliverCount;
             DeliverCollected = 0;
             _deliverToSpawn = level.DeliverCount;
-            _pendingDeliverSpawn = 0;
             _idleTimer = 0f;
             foreach (JewelType t in System.Enum.GetValues(typeof(JewelType)))
                 ClearedCounts[t] = 0;

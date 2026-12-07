@@ -117,7 +117,7 @@ namespace RoyalCandy
                 byte[] bytes = Convert.FromBase64String(asset.text);
                 Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 tex.filterMode = FilterMode.Bilinear;
-                if (!tex.LoadImage(bytes)) return null;
+                if (!UnityEngine.ImageConversion.LoadImage(tex, bytes)) return null;
                 return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height),
                     new Vector2(0.5f, 0.5f), 100f);
             }
