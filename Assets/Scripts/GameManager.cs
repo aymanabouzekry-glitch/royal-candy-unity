@@ -20,11 +20,11 @@ namespace RoyalCandy
 
         private void Awake()
         {
-            _board = FindObjectOfType<BoardManager>();
-            _score = FindObjectOfType<ScoreManager>();
-            _ui = FindObjectOfType<UIManager>();
-            _audio = FindObjectOfType<AudioManager>();
-            _ads = FindObjectOfType<AdMobManager>();
+            _board = FindAnyObjectByType<BoardManager>();
+            _score = FindAnyObjectByType<ScoreManager>();
+            _ui = FindAnyObjectByType<UIManager>();
+            _audio = FindAnyObjectByType<AudioManager>();
+            _ads = FindAnyObjectByType<AdMobManager>();
             if (_board != null) _board.OnBoardSettled += CheckEndOfTurn;
         }
 

@@ -15,9 +15,9 @@ namespace RoyalCandy
         private void Awake()
         {
             // Make sure an AudioListener exists so the tones can be heard.
-            if (FindObjectOfType<AudioListener>() == null)
+            if (FindAnyObjectByType<AudioListener>() == null)
             {
-                Camera cam = Camera.main ?? FindObjectOfType<Camera>();
+                Camera cam = Camera.main ?? FindAnyObjectByType<Camera>();
                 if (cam != null) cam.gameObject.AddComponent<AudioListener>();
                 else new GameObject("AudioListener").AddComponent<AudioListener>();
             }

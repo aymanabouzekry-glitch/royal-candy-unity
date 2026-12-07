@@ -29,8 +29,8 @@ namespace RoyalCandy
         private void Awake()
         {
             EnsureCanvas();
-            _game = FindObjectOfType<GameManager>();
-            _audio = FindObjectOfType<AudioManager>();
+            _game = FindAnyObjectByType<GameManager>();
+            _audio = FindAnyObjectByType<AudioManager>();
             BuildUI();
             ApplyTheme();
             ShowMenu();
@@ -40,7 +40,7 @@ namespace RoyalCandy
         // EventSystem are created here at runtime if they do not exist yet.
         private void EnsureCanvas()
         {
-            _canvas = FindObjectOfType<Canvas>();
+            _canvas = FindAnyObjectByType<Canvas>();
             if (_canvas == null)
             {
                 var canvasObj = new GameObject("Canvas");
@@ -52,7 +52,7 @@ namespace RoyalCandy
                 scaler.matchWidthOrHeight = 0.5f;
                 canvasObj.AddComponent<GraphicRaycaster>();
             }
-            if (FindObjectOfType<EventSystem>() == null)
+            if (FindAnyObjectByType<EventSystem>() == null)
             {
                 var esObj = new GameObject("EventSystem");
                 esObj.AddComponent<EventSystem>();
@@ -201,13 +201,13 @@ namespace RoyalCandy
 
             CreateButton("PrevChapterButton", _mapPanel.transform, "السابق",
                 new Vector2(-170, -330), new Vector2(180, 80),
-                () => FindObjectOfType<LevelMapUI>()?.ChangeChapter(-1));
+                () => FindAnyObjectByType<LevelMapUI>()?.ChangeChapter(-1));
             CreateButton("NextChapterButton", _mapPanel.transform, "التالي",
                 new Vector2(170, -330), new Vector2(180, 80),
-                () => FindObjectOfType<LevelMapUI>()?.ChangeChapter(1));
+                () => FindAnyObjectByType<LevelMapUI>()?.ChangeChapter(1));
             CreateButton("JumpButton", _mapPanel.transform, "مستواي الحالي",
                 new Vector2(0, -440), new Vector2(320, 80),
-                () => FindObjectOfType<LevelMapUI>()?.JumpToCurrent());
+                () => FindAnyObjectByType<LevelMapUI>()?.JumpToCurrent());
             CreateButton("MapBackButton", _mapPanel.transform, "رجوع",
                 new Vector2(0, -540), new Vector2(240, 70),
                 () => { _audio?.PlayClick(); ShowMenu(); });
@@ -238,16 +238,16 @@ namespace RoyalCandy
             // Booster buttons.
             CreateButton("HammerButton", _gamePanel.transform, "مطرقة",
                 new Vector2(-240, -440), new Vector2(140, 70),
-                () => { FindObjectOfType<BoosterManager>()?.UseHammer(); RefreshHUD(); });
+                () => { FindAnyObjectByType<BoosterManager>()?.UseHammer(); RefreshHUD(); });
             CreateButton("BombButton", _gamePanel.transform, "قنبلة",
                 new Vector2(-80, -440), new Vector2(140, 70),
-                () => { FindObjectOfType<BoosterManager>()?.UseBomb(); RefreshHUD(); });
+                () => { FindAnyObjectByType<BoosterManager>()?.UseBomb(); RefreshHUD(); });
             CreateButton("ShuffleButton", _gamePanel.transform, "خلط",
                 new Vector2(80, -440), new Vector2(140, 70),
-                () => { FindObjectOfType<BoosterManager>()?.UseShuffle(); RefreshHUD(); });
+                () => { FindAnyObjectByType<BoosterManager>()?.UseShuffle(); RefreshHUD(); });
             CreateButton("ExtraMovesButton", _gamePanel.transform, "+5",
                 new Vector2(240, -440), new Vector2(140, 70),
-                () => { FindObjectOfType<BoosterManager>()?.UseExtraMoves(); RefreshHUD(); });
+                () => { FindAnyObjectByType<BoosterManager>()?.UseExtraMoves(); RefreshHUD(); });
             CreateButton("PauseButton", _gamePanel.transform, "خريطة",
                 new Vector2(0, 600), new Vector2(200, 60),
                 () => { _audio?.PlayClick(); ShowMap(); });
@@ -382,7 +382,7 @@ namespace RoyalCandy
                     new Vector2(0, y), new Vector2(420, 80),
                     () =>
                     {
-                        var shop = FindObjectOfType<ShopManager>();
+                        var shop = FindAnyObjectByType<ShopManager>();
                         bool ok = shop != null && shop.BuyBooster(id);
                         ShowToast(ok ? "تم الشراء" : "عملاتك لا تكفي");
                         RefreshHUD();
@@ -421,7 +421,7 @@ namespace RoyalCandy
         {
             HideAll();
             _mapPanel.SetActive(true);
-            FindObjectOfType<LevelMapUI>()?.Refresh();
+            FindAnyObjectByType<LevelMapUI>()?.Refresh();
         }
 
         public void ShowGame()
@@ -493,7 +493,7 @@ namespace RoyalCandy
 
         private void ClaimDaily()
         {
-            var shop = FindObjectOfType<ShopManager>();
+            var shop = FindAnyObjectByType<ShopManager>();
             bool ok = shop != null && shop.ClaimDailyBonus();
             ShowToast(ok ? "مبروك! +100 عملة" : "المكافأة اليومية تم أخذها اليوم");
             if (_menuCoinsText != null)

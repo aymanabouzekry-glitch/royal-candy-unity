@@ -14,8 +14,8 @@ namespace RoyalCandy
 
         private void Awake()
         {
-            _ui = FindObjectOfType<UIManager>();
-            _game = FindObjectOfType<GameManager>();
+            _ui = FindAnyObjectByType<UIManager>();
+            _game = FindAnyObjectByType<GameManager>();
             _chapter = Mathf.Max(0, (SaveManager.HighestLevelUnlocked - 1) / ChapterSize);
         }
 

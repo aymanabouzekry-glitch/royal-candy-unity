@@ -15,8 +15,8 @@ namespace RoyalCandy
 
         private void Awake()
         {
-            _board = FindObjectOfType<BoardManager>();
-            _game = FindObjectOfType<GameManager>();
+            _board = FindAnyObjectByType<BoardManager>();
+            _game = FindAnyObjectByType<GameManager>();
         }
 
         public int Count(string boosterId)

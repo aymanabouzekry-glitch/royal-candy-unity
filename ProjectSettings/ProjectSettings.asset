@@ -24,10 +24,3 @@ PlayerSettings:
   buildTarget: 0
   colorSpace: 0
   mobileMTRendering: 1
---- !u!104 &2
-EditorSettings:
-  m_ObjectHideFlags: 0
-  serializedVersion: 3
-  m_ExternalVersionControlSupport: Visible Meta Files
-  m_SerializationMode: 2
-  m_LineEndingsForNewScripts: 2

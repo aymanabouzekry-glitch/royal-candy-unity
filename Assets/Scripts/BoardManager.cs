@@ -15,9 +15,11 @@ namespace RoyalCandy
 
         [SerializeField] private RectTransform _boardRoot;
 
+        [System.NonSerialized]
         public Tile[,] Grid = new Tile[Rows, Cols];
         public bool IsBusy { get; private set; }
         public int JellyRemaining { get; private set; }
+        [System.NonSerialized]
         public Dictionary<JewelType, int> ClearedCounts = new Dictionary<JewelType, int>();
 
         public event System.Action OnBoardSettled;
@@ -38,9 +40,9 @@ namespace RoyalCandy
 
         private void Awake()
         {
-            _score = FindObjectOfType<ScoreManager>();
-            _audio = FindObjectOfType<AudioManager>();
-            _game = FindObjectOfType<GameManager>();
+            _score = FindAnyObjectByType<ScoreManager>();
+            _audio = FindAnyObjectByType<AudioManager>();
+            _game = FindAnyObjectByType<GameManager>();
             if (_boardRoot == null)
             {
                 var rootObj = GameObject.Find("BoardRoot");
@@ -320,19 +322,33 @@ namespace RoyalCandy
                 foreach (Tile t in matches)
                 {
                     if (t.Special == SpecialType.StripedHorizontal)
-                        for (int c = 0; c < Cols; c++) expanded.Add(Grid[t.Row, c]);
+                    {
+                        for (int colIdx = 0; colIdx < Cols; colIdx++) expanded.Add(Grid[t.Row, colIdx]);
+                    }
                     else if (t.Special == SpecialType.StripedVertical)
-                        for (int r = 0; r < Rows; r++) expanded.Add(Grid[r, t.Col]);
+                    {
+                        for (int rowIdx = 0; rowIdx < Rows; rowIdx++) expanded.Add(Grid[rowIdx, t.Col]);
+                    }
                     else if (t.Special == SpecialType.Explosive)
-                        for (int r = t.Row - 1; r <= t.Row + 1; r++)
-                            for (int c = t.Col - 1; c <= t.Col + 1; c++)
-                                if (r >= 0 && r < Rows && c >= 0 && c < Cols) expanded.Add(Grid[r, c]);
+                    {
+                        for (int er = t.Row - 1; er <= t.Row + 1; er++)
+                        {
+                            for (int ec = t.Col - 1; ec <= t.Col + 1; ec++)
+                            {
+                                if (er >= 0 && er < Rows && ec >= 0 && ec < Cols) expanded.Add(Grid[er, ec]);
+                            }
+                        }
+                    }
                     else if (t.Special == SpecialType.ColourBomb)
                     {
                         JewelType target = MostCommonColour(matches);
-                        for (int r = 0; r < Rows; r++)
-                            for (int c = 0; c < Cols; c++)
-                                if (Grid[r, c] != null && Grid[r, c].Type == target) expanded.Add(Grid[r, c]);
+                        for (int br = 0; br < Rows; br++)
+                        {
+                            for (int bc = 0; bc < Cols; bc++)
+                            {
+                                if (Grid[br, bc] != null && Grid[br, bc].Type == target) expanded.Add(Grid[br, bc]);
+                            }
+                        }
                     }
                 }
                 expanded.RemoveWhere(t => t == null);
