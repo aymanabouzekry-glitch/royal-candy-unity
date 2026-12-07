@@ -1,38 +1,63 @@
 # Royal Candy — الحلوى الملكية (Unity)
 
 A complete original match-3 puzzle game for Unity **6000.6.7f1** (2D, built-in
-render pipeline). Royal luxurious golden style: dark palace background,
-gold-framed faceted jewel candies, golden-crown colour bomb, gold UI.
+render pipeline). Royal luxurious golden style: near-black palace background
+with a golden glow, gold-framed faceted jewel candies, golden-crown colour
+bomb, gold UI.
 
 > Original name only: **Royal Candy / الحلوى الملكية**.
 > This project does NOT use the name, art, or assets of Candy Crush or any
-> other game. All candy art is drawn procedurally at runtime
-> (`JewelSpriteFactory.cs`) and all sounds are generated tones
-> (`AudioManager.cs`).
+> other game. All jewel art is original PNG art in `Assets/Resources/Sprites/`
+> and all sounds are generated tones (`AudioManager.cs`).
 
 ---
 
 ## ما في اللعبة / What's in the game
 
-- **Match-3 core** (`BoardManager.cs`): 8×8 board, click a tile then an
-  adjacent tile to swap, match 3+, cascades/falling, no starting matches,
-  automatic shuffle when no moves are left.
-- **Specials**: match 4 = striped (clears a row/column), L/T match = explosive
-  (3×3), match 5 = colour bomb (clears all of one colour). Combos multiply
-  points.
-- **Goals per level** (`LevelGenerator.cs`): points only, golden jelly,
-  collect jewels, or combined. **Levels 1–24 are hand-tuned. After that the
-  levels are endless**: a deterministic generator (seeded by level number)
-  makes every next level — moves 31–42, collect counts capped at 45, jelly
-  capped at 56 — so difficulty rises slowly but stays winnable forever.
-- **Systems**: score, moves, 1–3 stars, coins, 4 boosters (hammer, bomb,
-  shuffle, +5 moves), shop, daily bonus **+100 coins**, level map in endless
-  chapters of 24 levels, progress saved with PlayerPrefs
-  (level, stars, coins, settings).
-- **UI in Arabic**: main menu, level map, game HUD (score / moves / goal),
-  win/lose screens, settings (music/SFX on-off + volume, vibration,
-  animations, 3 themes: **Royal Palace / القصر الملكي**,
-  **Ivory and Gold / العاج والذهب**, **Royal Emerald / الزمرد الملكي**).
+- **Match-3 core** (`BoardManager.cs`): 9×9 board with per-level shape masks
+  (full / corners / cross / diamond), click a tile then an adjacent tile to
+  swap, match 3+, cascades/falling, no starting matches, automatic shuffle
+  when no moves are left. Strict state machine
+  Idle → Swapping → Resolving → Falling → Spawning → Checking → Idle;
+  input is locked outside Idle.
+- **Specials**: match 4 = striped (clears a row/column with a beam),
+  L/T match = explosive (3×3 shockwave), match 5 = colour bomb (clears all
+  of one colour with sequential zaps, 0.03s apart). Combos multiply points.
+- **Goals per level** (`LevelGenerator.cs` + `LevelData.cs`): points,
+  golden jelly (multi-layer), collect orders, deliver-to-exit, or mixed
+  (2 goals at once). **Levels 1–24 are hand-tuned. After that the levels
+  are endless**: a deterministic generator (seeded by level number) makes
+  every next level — difficulty rises slowly but stays winnable forever.
+- **Blockers**: frosting (1–5 layers), spreading chocolate (spreads 1 tile
+  per turn if none was cleared), honey, licorice lock, candy-bomb countdown.
+- **Juice** (`JuiceEffects.cs`): pooled per-jewel pop particles, floating
+  +score text, special-creation flash + ring, striped beams, explosive
+  shockwave, screen shake on specials, win confetti, idle hint pulse
+  after 5s, shuffle animation.
+- **Audio** (`AudioManager.cs`): original procedural cheerful
+  orchestral/xylophone-like music loop (~2.5 min, cross-faded map ↔ level,
+  ducked under win fanfares), SFX pool with a cascade pitch ladder
+  (1 + 0.08 × cascade), and an original 4-step praise ladder
+  (رائع! / مذهل! / أسطوري! / ملكي!) — always shown as text, Voice toggle
+  respected. Separate Music / SFX / Voice volumes, persisted.
+- **Meta**: 5 lives (1 per 30 min, persisted timestamp, "next life in
+  mm:ss" on the heart), daily wheel spin + 7-day login calendar
+  (day 7 = gold bars), shop with two currencies (coins + gold bars),
+  7 boosters as `ScriptableObject`s with `CanUse(level)` gating and
+  3 free on first unlock, level intro screen (goal, moves, 1-line tip),
+  win sequence (banner → move conversion → stars one by one → score
+  count-up → confetti), lose screen (+5 moves for gold, retry costs 1 life).
+- **Map** (`LevelMapUI.cs`): winding royal path (sine-curved, vertical
+  scroll), episodes of 15 levels with their own theme names, hard /
+  super-hard labels, current-node highlight, replay of completed levels.
+- **FTUE** (`TutorialManager.cs`): no login; level 1 has 3 colours only,
+  a 1-line instruction, a gold arrow showing the exact first swap, and a
+  board seeded with a guaranteed first match. Every tutorial card has Skip.
+- **UI in Arabic**: main menu, level map, game HUD (huge moves number,
+  goal pill, live star meter), win/lose screens, settings (Music / SFX /
+  Voice / Haptics toggles AND sliders, 3 themes: **Royal Palace /
+  القصر الملكي**, **Ivory and Gold / العاج والذهب**, **Royal Emerald /
+  الزمرد الملكي**), How-to-Play glossary, shop, daily wheel.
 - **Sounds**: procedural tones only — no audio files, no broken references.
 - **AdMob**: placeholder only — see the AdMob section below. No real ad
   unit IDs or keys are in this repo.
@@ -43,23 +68,29 @@ gold-framed faceted jewel candies, golden-crown colour bomb, gold UI.
 Assets/
   Scenes/Main.unity            # Main Camera + GameRoot (all managers)
   Scripts/
-    BoardManager.cs            # 8x8 board, matching, cascades, specials
-    Tile.cs                    # one tile (UI Image + Button)
+    BoardManager.cs            # 9x9 board, state machine, matching, cascades, specials, blockers
+    Tile.cs                    # one tile (UI Image + Button) + blocker overlays
     JewelType.cs               # jewel types + royal colours
-    JewelSpriteFactory.cs      # draws jewel sprites at runtime (no PNGs)
+    JewelSpriteFactory.cs      # Resources.Load PNG sprites, runtime-drawn fallback
+    LevelData.cs               # ScriptableObject level data (mask, goals, thresholds, blockers)
     LevelGenerator.cs          # 24 hand-tuned + endless procedural levels
-    GameManager.cs             # level flow, win/lose
-    ScoreManager.cs            # score, combos, stars, coins
-    SaveManager.cs             # PlayerPrefs save data
-    UIManager.cs               # builds ALL UI at runtime (menu/map/HUD/…)
-    LevelMapUI.cs              # endless chapters of 24 levels
-    BoosterManager.cs          # hammer / bomb / shuffle / +5 moves
-    ShopManager.cs             # shop prices + daily bonus
-    AudioManager.cs            # procedural tones + music arpeggio
-    ThemeManager.cs            # the 3 royal themes
+    GameManager.cs             # level flow, intro, win/lose, lives cost
+    ScoreManager.cs            # score, combos, per-level star thresholds
+    SaveManager.cs             # PlayerPrefs save data (coins, gold, lives, settings)
+    UIManager.cs               # builds ALL UI at runtime (menu/map/HUD/intro/win/lose/…)
+    LevelMapUI.cs              # winding path map, episodes of 15
+    BoosterManager.cs          # 7 boosters
+    BoosterDef.cs              # ScriptableObject booster definitions + CanUse gating
+    ShopManager.cs             # shop prices (coins + gold) + daily bonus
+    AudioManager.cs            # procedural music + SFX pool + praise ladder
+    ThemeManager.cs            # the 3 royal themes (near-black palace + gold)
+    JuiceEffects.cs            # particles, floating text, beams, confetti, shake
+    LivesManager.cs            # 5 lives, 1 per 30 min, persisted timestamp
+    DailyRewards.cs            # daily wheel + 7-day login calendar
+    TutorialManager.cs         # FTUE: level 1, gold arrow, guaranteed first match
     AdMobManager.cs            # AdMob PLACEHOLDER (no real IDs)
   Audio/README.txt             # why there are no audio files
-  Sprites/README.txt           # why there are no image files
+  Resources/Sprites/           # 36 original PNG jewel/blocker/UI sprites + README
 ProjectSettings/               # Unity 6000.6.7f1, product name Royal Candy
 Packages/manifest.json         # com.unity.ugui 2.0.0
 ```
@@ -88,8 +119,8 @@ not missing anything.
 5. اختر المشروع من القائمة وافتحه بإصدار **6000.6.7f1**. أول مرة هياخد
    دقائق يعمل Import — ده طبيعي.
 6. افتح المشهد `Assets/Scenes/Main.unity` لو مش مفتوح لوحده، واضغط زر
-   **Play** ▶ فوق في النص. اللعبة هتشتغل: القائمة الرئيسية > العب >
-   اختر مستوى > بدّل الحلويات بالماوس.
+   **Play** ▶ فوق في النص. اللعبة هتشتغل: القائمة الرئيسية > العب > اختر
+   مستوى > شاشة تعريف المستوى > العب > بدّل الجواهر بالماوس.
 7. **أين أضع الكود؟** الكود جاهز أصلًا في `Assets/Scripts/` ومربوط
    في المشهد على GameObject اسمه `GameRoot`. لا تنسخ أي كود يدويًا.
    لو عدّلت سكربت في أي محرر، ارجع لـ Unity وهيعيد تجميعه لوحده.
@@ -128,7 +159,7 @@ not missing anything.
 
 ### Windows
 
-1. `File > Build Settings`، اختر **Windows, Mac, Linux** (أو PC Standalone)
+1. في Unity: `File > Build Settings`، اختر **Windows, Mac, Linux** (أو PC Standalone)
    واضغط **Switch Platform**.
 2. اضغط **Build and Run** — هتطلع لعبة `.exe` تشتغل على ويندوز.
 
@@ -162,8 +193,9 @@ not missing anything.
 ## ملاحظات مهمة / Notes
 
 - **لم يتم اختبار المشروع داخل Unity Editor نفسه** في هذه النسخة —
-  السكربتات رُوجعت منطقيًا (أسماء الكلاسات والمتداخلات متطابقة، لا توجد
-  مراجع ناقصة في المشهد)، لكن أول فتح في Unity هو الاختبار الحقيقي.
+  السكربتات رُوجعت منطقيًا (توازن الأقواس، لا FindObjectOfType، كل
+  `.text =` يمر عبر `ArabicText.Fix()`، كل مسارات `Resources.Load`
+  مطابقة لملفات PNG موجودة)، لكن أول فتح في Unity هو الاختبار الحقيقي.
   لو ظهر أي خطأ أحمر في Console، خذ سكرين شوت وأرسله وسيتم إصلاحه.
 - الحفظ على الجهاز فقط (PlayerPrefs) — لا يوجد سيرفر.
 - الإصدار: 1.0.0 — Unity 6000.6.7f1 — Windows 64-bit + Android.

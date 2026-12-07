@@ -1,5 +1,8 @@
 // Royal Candy — persistent save data via PlayerPrefs.
 // Keys are versioned (rc2_) so a future schema change cannot corrupt saves.
+// Two currencies: coins (soft) and gold bars (premium). Lives refill on a
+// persisted timestamp; settings include Music / SFX / Voice / Haptics
+// toggles AND sliders.
 using UnityEngine;
 
 namespace RoyalCandy
@@ -20,6 +23,12 @@ namespace RoyalCandy
             set { PlayerPrefs.SetInt(Prefix + "coins", Mathf.Max(0, value)); PlayerPrefs.Save(); }
         }
 
+        public static int GoldBars
+        {
+            get => PlayerPrefs.GetInt(Prefix + "gold", 10);
+            set { PlayerPrefs.SetInt(Prefix + "gold", Mathf.Max(0, value)); PlayerPrefs.Save(); }
+        }
+
         public static int StarsForLevel(int level)
         {
             return PlayerPrefs.GetInt(Prefix + "stars_" + level, 0);
@@ -33,6 +42,14 @@ namespace RoyalCandy
                 PlayerPrefs.SetInt(Prefix + "stars_" + level, stars);
                 PlayerPrefs.Save();
             }
+        }
+
+        public static int TotalStars()
+        {
+            int total = 0;
+            for (int l = 1; l <= HighestLevelUnlocked; l++)
+                total += StarsForLevel(l);
+            return total;
         }
 
         public static int BoosterCount(string boosterId)
@@ -51,6 +68,32 @@ namespace RoyalCandy
             SetBoosterCount(boosterId, BoosterCount(boosterId) + amount);
         }
 
+        // Was the 3-free grant already given when this booster unlocked?
+        public static bool UnlockGrantGiven(string boosterId)
+        {
+            return PlayerPrefs.GetInt(Prefix + "unlockGiven_" + boosterId, 0) == 1;
+        }
+
+        public static void MarkUnlockGrantGiven(string boosterId)
+        {
+            PlayerPrefs.SetInt(Prefix + "unlockGiven_" + boosterId, 1);
+            PlayerPrefs.Save();
+        }
+
+        // ---- Lives ----
+        public static int LivesCount
+        {
+            get => PlayerPrefs.GetInt(Prefix + "lives", LivesManager.MaxLives);
+            set => PlayerPrefs.SetInt(Prefix + "lives", Mathf.Clamp(value, 0, LivesManager.MaxLives + 5));
+        }
+
+        // UTC ticks of the moment the current refill period started (0 = full).
+        public static long LivesTimestampTicks
+        {
+            get => long.Parse(PlayerPrefs.GetString(Prefix + "livesTs", "0"));
+            set => PlayerPrefs.SetString(Prefix + "livesTs", value.ToString());
+        }
+
         // ---- Settings ----
         public static bool MusicOn
         {
@@ -62,6 +105,18 @@ namespace RoyalCandy
         {
             get => PlayerPrefs.GetInt(Prefix + "sfxOn", 1) == 1;
             set => PlayerPrefs.SetInt(Prefix + "sfxOn", value ? 1 : 0);
+        }
+
+        public static bool VoiceOn
+        {
+            get => PlayerPrefs.GetInt(Prefix + "voiceOn", 1) == 1;
+            set => PlayerPrefs.SetInt(Prefix + "voiceOn", value ? 1 : 0);
+        }
+
+        public static bool HapticsOn
+        {
+            get => PlayerPrefs.GetInt(Prefix + "haptics", 1) == 1;
+            set => PlayerPrefs.SetInt(Prefix + "haptics", value ? 1 : 0);
         }
 
         public static float MusicVolume
@@ -76,10 +131,16 @@ namespace RoyalCandy
             set => PlayerPrefs.SetFloat(Prefix + "sfxVol", Mathf.Clamp01(value));
         }
 
+        public static float VoiceVolume
+        {
+            get => PlayerPrefs.GetFloat(Prefix + "voiceVol", 0.8f);
+            set => PlayerPrefs.SetFloat(Prefix + "voiceVol", Mathf.Clamp01(value));
+        }
+
         public static bool VibrationOn
         {
-            get => PlayerPrefs.GetInt(Prefix + "vibration", 1) == 1;
-            set => PlayerPrefs.SetInt(Prefix + "vibration", value ? 1 : 0);
+            get => HapticsOn;
+            set => HapticsOn = value;
         }
 
         public static bool AnimationsOn
@@ -94,7 +155,7 @@ namespace RoyalCandy
             set => PlayerPrefs.SetInt(Prefix + "theme", Mathf.Clamp(value, 0, 2));
         }
 
-        // ---- Daily bonus ----
+        // ---- Daily bonus / wheel / login calendar ----
         public static bool CanClaimDailyBonus()
         {
             string last = PlayerPrefs.GetString(Prefix + "dailyLast", "");
@@ -107,6 +168,30 @@ namespace RoyalCandy
                 System.DateTime.Today.ToString("yyyy-MM-dd"));
             Coins += 100;
             PlayerPrefs.Save();
+        }
+
+        public static string LastWheelDate
+        {
+            get => PlayerPrefs.GetString(Prefix + "wheelLast", "");
+            set => PlayerPrefs.SetString(Prefix + "wheelLast", value);
+        }
+
+        public static string LastLoginDate
+        {
+            get => PlayerPrefs.GetString(Prefix + "loginLast", "");
+            set => PlayerPrefs.SetString(Prefix + "loginLast", value);
+        }
+
+        public static int LoginStreak
+        {
+            get => PlayerPrefs.GetInt(Prefix + "loginStreak", 0);
+            set => PlayerPrefs.SetInt(Prefix + "loginStreak", Mathf.Clamp(value, 0, 7));
+        }
+
+        public static bool TutorialSeen
+        {
+            get => PlayerPrefs.GetInt(Prefix + "tutorialSeen", 0) == 1;
+            set => PlayerPrefs.SetInt(Prefix + "tutorialSeen", value ? 1 : 0);
         }
     }
 }
