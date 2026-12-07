@@ -1,11 +1,17 @@
 // Royal Candy — jewel sprites.
 // Real PNG art lives in Assets/Resources/Sprites/ (36 original 256px PNGs)
-// and is loaded with Resources.Load<Sprite>("Sprites/..."). The runtime
-// drawn sprite below is only a fallback if a PNG is missing.
+// and is loaded with Resources.Load<Sprite>("Sprites/...").
+// NOTE: the GitHub snapshot-push tool rejects binary files, so the PNGs
+// themselves cannot be pushed that way. To keep the ZIP download
+// self-contained, every PNG is ALSO shipped as base64 text in
+// Assets/Resources/SpriteData/<name>.txt (UTF-8, pushable). LoadResource()
+// tries the PNG sprite first, then decodes the base64 TextAsset into a
+// Sprite, and only then falls back to the runtime-drawn sprite below.
 // Map: Ruby = red round, Topaz = yellow diamond, Amber = orange teardrop,
 // Amethyst = purple hexagon, Emerald = green emerald-cut,
 // Sapphire = blue octagon (see JewelType.cs enum order).
 // Original game: "Royal Candy" / "الحلوى الملكية". No third-party art.
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -91,9 +97,34 @@ namespace RoyalCandy
         {
             string key = "res:" + resourceName;
             if (Cache.TryGetValue(key, out Sprite cached)) return cached;
+            // 1) Real PNG sprite (present when the project was opened from a
+            //    full checkout, or after the PNGs were added by git / upload).
             Sprite loaded = Resources.Load<Sprite>("Sprites/" + resourceName);
-            if (loaded != null) Cache[key] = loaded;
-            return loaded;
+            if (loaded != null) { Cache[key] = loaded; return loaded; }
+            // 2) Base64 TextAsset twin of the same PNG (shipped as UTF-8 text
+            //    so it survives the snapshot push). Decode it into a Sprite.
+            Sprite decoded = LoadBase64Sprite(resourceName);
+            if (decoded != null) { Cache[key] = decoded; return decoded; }
+            return null;
+        }
+
+        private static Sprite LoadBase64Sprite(string resourceName)
+        {
+            TextAsset asset = Resources.Load<TextAsset>("SpriteData/" + resourceName);
+            if (asset == null) return null;
+            try
+            {
+                byte[] bytes = Convert.FromBase64String(asset.text);
+                Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                tex.filterMode = FilterMode.Bilinear;
+                if (!tex.LoadImage(bytes)) return null;
+                return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height),
+                    new Vector2(0.5f, 0.5f), 100f);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         // ---------- Runtime-drawn fallback (only if a PNG is missing) ----------
