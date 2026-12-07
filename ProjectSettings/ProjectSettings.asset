@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 3
+  productGUID: 7a3c1f9e2b4d4a6f8e1c2d3a4b5c6d7e
+  AndroidBundleVersionCode: 1
+  AndroidMinSdkVersion: 24
+  AndroidTargetSdkVersion: 0
+  buildTargetBatching: []
+  buildTargetIcons: []
+  buildTargetSplashScreen: []
+  companyName: Royal Candy Studio
+  productName: Royal Candy
+  defaultScreenWidth: 720
+  defaultScreenHeight: 1280
+  bundleVersion: 1.0.0
+  preloadedAssets: []
+  applicationIdentifier:
+    Android: com.royalcandystudio.royalcandy
+    Standalone: com.royalcandystudio.royalcandy
+    iPhone: com.royalcandystudio.royalcandy
+  buildTarget: 0
+  colorSpace: 0
+  mobileMTRendering: 1
+--- !u!104 &2
+EditorSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 3
+  m_ExternalVersionControlSupport: Visible Meta Files
+  m_SerializationMode: 2
+  m_LineEndingsForNewScripts: 2
